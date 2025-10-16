@@ -1,0 +1,68 @@
+version: '3'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5100:5001"
+    hostname: rsync-flask
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_NAME=postgres
+      - DB_USER=postgres
+      - DB_PASSWORD=postgres
+      - SECRET_KEY=yord_fit  # Замените на реальный секрет
+    restart: unless-stopped
+    tty: true
+    command: ["python3", "app.py"]
+    volumes:
+      - .:/home/test-rsync
+    depends_on:
+      - db
+    networks:
+      - test-rsync
+
+  db:
+    build:
+      context: .
+      dockerfile: Dockerfile.db
+    container_name: rsync-postgres
+    restart: always
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - wal_archive:/wal_archive
+      - backups:/backups
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-init.sh
+    environment:
+      - POSTGRES_DB=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    ports:
+      - "5101:5432"
+    networks:
+      - test-rsync
+
+  db_adminer:
+    image: adminer
+    container_name: rsync-adminer
+    restart: unless-stopped
+    ports:
+      - "5102:8080"
+    depends_on:
+      - db
+    networks:
+      - test-rsync
+
+networks:
+  test-rsync:
+
+volumes:
+  pgdata:
+    driver: local
+  wal_archive:
+    driver: local
+  backups:
+    driver: local
