@@ -14,7 +14,7 @@ services:
       - DB_NAME=postgres
       - DB_USER=postgres
       - DB_PASSWORD=postgres
-      - SECRET_KEY=yord_fit  # Замените на реальный секрет
+      - SECRET_KEY=secret
     restart: unless-stopped
     tty: true
     command: ["python3", "app.py"]
@@ -42,6 +42,22 @@ services:
       - POSTGRES_PASSWORD=postgres
     ports:
       - "5101:5432"
+    networks:
+      - test-rsync
+
+  db_backup:
+    build:
+      context: .
+      dockerfile: Dockerfile.db
+    container_name: rsync-backup
+    restart: unless-stopped
+    volumes:
+      - pgdata:/var/lib/postgresql/data:ro
+      - backups:/backups
+      - wal_archive:/wal_archive
+    command: ["/bin/bash", "/setup_cron.sh"]
+    depends_on:
+      - db
     networks:
       - test-rsync
 

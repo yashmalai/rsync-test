@@ -1,5 +1,30 @@
 FROM postgres:16
 
 USER root
-RUN apt-get update && apt-get install -y rsync && rm -rf /var/lib/apt/lists/*
+
+# Устанавливаем необходимые пакеты
+RUN apt-get update && apt-get install -y \
+    rsync \
+    cron \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /var/log /backups /wal_archive \
+    && chown -R postgres:postgres /backups /wal_archive /var/log
+
+# Копируем скрипты бэкапов
+COPY backup.sh /backup.sh
+COPY restore.sh /restore.sh
+COPY setup_cron.sh /setup_cron.sh
+
+# Настраиваем права для скриптов
+RUN chmod +x /backup.sh /restore.sh /setup_cron.sh && \
+    chown postgres:postgres /backup.sh /restore.sh /setup_cron.sh
+
+# Создаем директорию для cron и настраиваем права
+RUN mkdir -p /etc/cron.d && \
+    chown postgres:postgres /etc/cron.d
+
 USER postgres
+
+# Создаем файлы логов при запуске
+RUN touch /var/log/backup.log /var/log/restore.log /var/log/cron_backup.log && \
+    chmod 666 /var/log/backup.log /var/log/restore.log /var/log/cron_backup.log
